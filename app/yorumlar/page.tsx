@@ -1,38 +1,31 @@
 "use client";
 
 import type { ChangeEventHandler, FormEvent, InvalidEvent } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  equalTo,
+  onValue,
+  orderByChild,
+  push,
+  query,
+  ref,
+} from "firebase/database";
 import { Header } from "@/components/Header";
+import { db, ROOT } from "@/lib/firebase";
 
-const dummyYorumlar = [
-  {
-    id: 1,
-    veliAdi: "Dila S.",
-    ogrenciAdi: "",
-    sinif: "",
-    yorum:
-      "Konuları sade anlatması ve sabırlı olması sayesinde matematik artık çok daha anlaşılır. Teşekkür ederim.",
-    tarih: "12 Nisan 2026",
-  },
-  {
-    id: 2,
-    veliAdi: "Derin A.",
-    ogrenciAdi: "",
-    sinif: "",
-    yorum:
-      "Birebir derslerde kendi hızımda ilerleyebilmek çok iyi geldi. Soru çözümlerinde gösterdiği yöntemler işime yarıyor.",
-    tarih: "5 Nisan 2026",
-  },
-  {
-    id: 3,
-    veliAdi: "Ecem K.",
-    ogrenciAdi: "",
-    sinif: "",
-    yorum:
-      "Ders planı düzenli ve net; eksik olduğum yerleri hızlıca fark edip oradan devam ediyoruz. Memnunum.",
-    tarih: "28 Mart 2026",
-  },
-];
+type Yorum = {
+  id: string;
+  veli: string;
+  yorum: string;
+  createdAt: number;
+};
+
+const formatTarih = (ms: number) =>
+  new Date(ms).toLocaleDateString("tr-TR", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
 
 const SINIF_LABELS: Record<string, string> = {
   ortaokul: "Ortaokul",
@@ -42,7 +35,36 @@ const SINIF_LABELS: Record<string, string> = {
 };
 
 export default function YorumlarPage() {
-  const [mailRedirectNotice, setMailRedirectNotice] = useState(false);
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
+    "idle",
+  );
+  const [yorumlar, setYorumlar] = useState<Yorum[] | null>(null);
+
+  useEffect(() => {
+    const q = query(
+      ref(db, `${ROOT}/reviews`),
+      orderByChild("approved"),
+      equalTo(true),
+    );
+    return onValue(
+      q,
+      (snap) => {
+        const list: Yorum[] = [];
+        snap.forEach((child) => {
+          const v = child.val();
+          list.push({
+            id: child.key!,
+            veli: v.veli,
+            yorum: v.yorum,
+            createdAt: v.createdAt,
+          });
+        });
+        list.sort((a, b) => b.createdAt - a.createdAt);
+        setYorumlar(list);
+      },
+      () => setYorumlar([]),
+    );
+  }, []);
 
   type Validatable =
     | HTMLInputElement
@@ -92,7 +114,15 @@ export default function YorumlarPage() {
         <section className="mx-auto mt-8 max-w-6xl px-4 md:mt-10 md:px-8">
           <div className="grid gap-8 md:grid-cols-2 md:items-start lg:gap-10">
             <div className="flex min-w-0 flex-col gap-6">
-              {dummyYorumlar.map((yorum) => (
+              {yorumlar === null && (
+                <p className="text-sm text-rose-900/60">Yorumlar yükleniyor...</p>
+              )}
+              {yorumlar?.length === 0 && (
+                <p className="text-sm text-rose-900/60">
+                  Henüz yayınlanmış yorum yok. İlk yorumu siz bırakın!
+                </p>
+              )}
+              {yorumlar?.map((yorum) => (
                 <article
                   key={yorum.id}
                   className="rounded-2xl border border-rose-100 bg-white/95 p-5 shadow-sm"
@@ -100,18 +130,11 @@ export default function YorumlarPage() {
                   <div className="mb-3 flex items-start justify-between gap-3">
                     <div className="flex-1">
                       <h3 className="text-sm font-semibold text-rose-950 md:text-base">
-                        {yorum.veliAdi}
+                        {yorum.veli}
                       </h3>
-                      {(yorum.ogrenciAdi || yorum.sinif) && (
-                        <p className="mt-0.5 text-xs text-rose-600 md:text-sm">
-                          {[yorum.ogrenciAdi, yorum.sinif]
-                            .filter(Boolean)
-                            .join(" • ")}
-                        </p>
-                      )}
                     </div>
                     <span className="text-[10px] text-rose-400 md:text-xs">
-                      {yorum.tarih}
+                      {formatTarih(yorum.createdAt)}
                     </span>
                   </div>
                   <p className="text-xs leading-relaxed text-rose-900/80 md:text-sm">
@@ -133,51 +156,33 @@ export default function YorumlarPage() {
               <form
                 lang="tr"
                 className="mt-4 space-y-3 text-xs md:text-sm"
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
-                  const fd = new FormData(e.currentTarget);
+                  const form = e.currentTarget;
+                  const fd = new FormData(form);
                   const veli = String(fd.get("veli") ?? "").trim();
                   const ogrenci = String(fd.get("ogrenci") ?? "").trim();
                   const sinifKey = String(fd.get("sinif") ?? "").trim();
                   const yorum = String(fd.get("yorum") ?? "").trim();
 
-                  const subject = "Veli / Öğrenci Yorumu";
-                  const now = new Date();
-                  const submittedAt = now.toLocaleString("tr-TR", {
-                    day: "2-digit",
-                    month: "2-digit",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  });
                   const sinifLabel =
-                    SINIF_LABELS[sinifKey] ?? (sinifKey || "-");
-                  const body = [
-                    "Merhaba Nilsu Öğretmenim,",
-                    "",
-                    "Yorum Bırakın Formu",
-                    "────────────────────────",
-                    `Tarih/Saat : ${submittedAt}`,
-                    "",
-                    "Bilgiler",
-                    `- Veli adı soyadı : ${veli}`,
-                    `- Öğrenci adı      : ${ogrenci}`,
-                    `- Sınıf / seviye   : ${sinifLabel}`,
-                    "",
-                    "Yorum",
-                    yorum,
-                    "",
-                    "Teşekkür ederim.",
-                  ].join("\n");
+                    SINIF_LABELS[sinifKey] ?? (sinifKey || "");
 
-                  const mailto = `mailto:nilsuugurluu@gmail.com?subject=${encodeURIComponent(
-                    subject,
-                  )}&body=${encodeURIComponent(body)}`;
-
-                  setMailRedirectNotice(true);
-                  setTimeout(() => {
-                    window.location.href = mailto;
-                  }, 120);
+                  setStatus("sending");
+                  try {
+                    await push(ref(db, `${ROOT}/reviews`), {
+                      veli,
+                      ogrenci,
+                      sinif: sinifLabel,
+                      yorum,
+                      createdAt: Date.now(),
+                      approved: false,
+                    });
+                    form.reset();
+                    setStatus("sent");
+                  } catch {
+                    setStatus("error");
+                  }
                 }}
               >
                 <div>
@@ -266,19 +271,31 @@ export default function YorumlarPage() {
 
               <button
                 type="submit"
-                className="mt-1 inline-flex w-full items-center justify-center rounded-full bg-pink-500 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-pink-600 md:text-sm"
+                disabled={status === "sending"}
+                className="mt-1 inline-flex w-full items-center justify-center rounded-full bg-pink-500 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-pink-600 disabled:opacity-60 md:text-sm"
               >
-                Gönder
+                {status === "sending" ? "Gönderiliyor..." : "Gönder"}
               </button>
               </form>
 
-              {mailRedirectNotice && (
+              {status === "sent" && (
                 <div
                   role="status"
-                  className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 shadow-sm md:text-sm"
+                  className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 shadow-sm md:text-sm"
                 >
-                  Mail uygulamanıza yönlendirildiniz. Eğer otomatik açılmadıysa
-                  lütfen tarayıcı izinlerini kontrol edin.
+                  <p className="font-semibold">Yorumunuz gönderildi! 💌</p>
+                  <p className="mt-1">
+                    Teşekkür ederim. Yorumunuz incelemeye alındı ve
+                    onaylandıktan sonra bu sayfada yayınlanacaktır.
+                  </p>
+                </div>
+              )}
+              {status === "error" && (
+                <div
+                  role="alert"
+                  className="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800 shadow-sm md:text-sm"
+                >
+                  Yorumunuz gönderilemedi. Lütfen biraz sonra tekrar deneyin.
                 </div>
               )}
             </article>

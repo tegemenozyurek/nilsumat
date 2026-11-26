@@ -7,6 +7,8 @@ import type {
   InvalidEvent,
 } from "react";
 import { useState } from "react";
+import { push, ref } from "firebase/database";
+import { db, ROOT } from "@/lib/firebase";
 
 const WEEKDAYS_TR = [
   "Pazartesi",
@@ -73,7 +75,9 @@ export function LessonApplicationForm({
   title = "Ders Bilgi Formu",
 }: LessonApplicationFormProps) {
   const [phone, setPhone] = useState("");
-  const [mailRedirectNotice, setMailRedirectNotice] = useState(false);
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">(
+    "idle",
+  );
 
   const onPhoneChange = (e: ChangeEvent<HTMLInputElement>) => {
     setPhone(digitsOnlyMax10(e.target.value));
@@ -93,9 +97,10 @@ export function LessonApplicationForm({
       <form
         lang="tr"
         className="mt-4 space-y-3 text-xs md:text-sm"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          const fd = new FormData(e.currentTarget);
+          const form = e.currentTarget;
+          const fd = new FormData(form);
           const ogrenci = String(fd.get("ogrenci") ?? "").trim();
           const telefon = String(fd.get("telefon") ?? "").trim();
           const sinif = String(fd.get("sinif") ?? "").trim();
@@ -103,46 +108,24 @@ export function LessonApplicationForm({
           const gunler = (fd.getAll("gunler") as string[]).filter(Boolean);
           const notlar = String(fd.get("notlar") ?? "").trim();
 
-          const subject = "Ders Bilgi Talebi";
-          const now = new Date();
-          const submittedAt = now.toLocaleString("tr-TR", {
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-            hour: "2-digit",
-            minute: "2-digit",
-          });
-          const body = [
-            "Merhaba Nilsu Öğretmenim,",
-            "",
-            "Ders Bilgi Formu",
-            "────────────────────────",
-            `Tarih/Saat : ${submittedAt}`,
-            "",
-            "Öğrenci Bilgileri",
-            `- Ad Soyad  : ${ogrenci}`,
-            `- Telefon   : ${telefon}`,
-            `- Seviye    : ${sinif}`,
-            "",
-            "Ders Tercihleri",
-            `- Saat      : ${saat || "-"}`,
-            `- Günler    : ${gunler.length ? gunler.join(", ") : "-"}`,
-            "",
-            "Kısa Not / Hedefler",
-            notlar ? notlar : "-",
-            "",
-            "Teşekkür ederim.",
-          ].join("\n");
-
-          const mailto = `mailto:nilsuugurluu@gmail.com?subject=${encodeURIComponent(
-            subject,
-          )}&body=${encodeURIComponent(body)}`;
-
-          setMailRedirectNotice(true);
-          // Bildirim DOM'a basılsın diye küçük gecikme
-          setTimeout(() => {
-            window.location.href = mailto;
-          }, 120);
+          setStatus("sending");
+          try {
+            await push(ref(db, `${ROOT}/applications`), {
+              ogrenci,
+              telefon,
+              sinif,
+              saat,
+              gunler: gunler.join(", "),
+              notlar,
+              createdAt: Date.now(),
+              seen: false,
+            });
+            form.reset();
+            setPhone("");
+            setStatus("sent");
+          } catch {
+            setStatus("error");
+          }
         }}
       >
         <div>
@@ -265,19 +248,31 @@ export function LessonApplicationForm({
 
         <button
           type="submit"
-          className="mt-1 inline-flex w-full items-center justify-center rounded-full bg-pink-500 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-pink-600 md:text-sm"
+          disabled={status === "sending"}
+          className="mt-1 inline-flex w-full items-center justify-center rounded-full bg-pink-500 px-4 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-pink-600 disabled:opacity-60 md:text-sm"
         >
-          Gönder
+          {status === "sending" ? "Gönderiliyor..." : "Gönder"}
         </button>
       </form>
 
-      {mailRedirectNotice && (
+      {status === "sent" && (
         <div
           role="status"
-          className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800 shadow-sm md:text-sm"
+          className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs text-emerald-800 shadow-sm md:text-sm"
         >
-          Mail uygulamanıza yönlendirildiniz. Eğer otomatik açılmadıysa lütfen
-          tarayıcı izinlerini kontrol edin.
+          <p className="font-semibold">Formunuz gönderildi! 🎉</p>
+          <p className="mt-1">
+            En kısa sürede sizinle telefon üzerinden iletişime geçeceğim.
+          </p>
+        </div>
+      )}
+      {status === "error" && (
+        <div
+          role="alert"
+          className="mt-3 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs text-red-800 shadow-sm md:text-sm"
+        >
+          Form gönderilemedi. Lütfen tekrar deneyin veya
+          nilsuugurluu@gmail.com adresine yazın.
         </div>
       )}
     </article>

@@ -1,6 +1,2 @@
-/** `next.config.ts` ile aynı kural: prod’da `/<repo>`, Actions’ta env’den. */
-const repoSlug = process.env.GITHUB_REPOSITORY?.split("/")[1];
-const ghProdBase = repoSlug ? `/${repoSlug}` : "/nilsumat";
-
-export const basePath =
-  process.env.NODE_ENV === "production" ? ghProdBase : "";
+/** `next.config.ts` içinde hesaplanan basePath (Firebase'de "", GitHub Pages'te "/<repo>"). */
+export const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";

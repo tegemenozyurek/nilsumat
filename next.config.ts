@@ -4,7 +4,10 @@ import path from "path";
 /** GitHub Pages: proje kökü `/<repo>`; Actions’ta GITHUB_REPOSITORY otomatik gelir. */
 const isProd = process.env.NODE_ENV === "production";
 const repoSlug = process.env.GITHUB_REPOSITORY?.split("/")[1];
-const ghPagesBase = repoSlug ? `/${repoSlug}` : "/nilsumat";
+// Firebase Hosting (nilsumat.web.app) kökten yayınlanır: BASE_PATH="" ile build alınır.
+const ghPagesBase =
+  process.env.BASE_PATH ?? (repoSlug ? `/${repoSlug}` : "/nilsumat");
+const basePath = isProd ? ghPagesBase : "";
 
 const nextConfig: NextConfig = {
   /**
@@ -19,8 +22,9 @@ const nextConfig: NextConfig = {
   // GitHub Pages için static export
   output: "export",
   // Repo adına göre basePath (yalnızca production build; dev’de kök /)
-  basePath: isProd ? ghPagesBase : "",
-  assetPrefix: isProd ? ghPagesBase : "",
+  basePath,
+  assetPrefix: basePath,
+  env: { NEXT_PUBLIC_BASE_PATH: basePath },
   // Trailing slash için
   trailingSlash: true,
   // Görsel optimizasyonu devre dışı (static export için gerekli)

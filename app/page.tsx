@@ -19,8 +19,10 @@ export default function HomePage() {
             </p>
             <p className="text-sm leading-relaxed text-rose-900/85 md:text-base">
               Ben <strong className="font-semibold">Nilsu Uğurlu</strong>, 9
-              Eylül Üniversitesi Matematik Öğretmenliği son sınıf
-              öğrencisiyim. Ortaokul ve lise düzeyinde, öğrencilerin matematiği
+              Eylül Üniversitesi Matematik Öğretmenliği bölümünden{" "}
+              <strong className="font-semibold">bölüm üçüncüsü</strong> olarak
+              mezun oldum ve şu anda aynı üniversitede yüksek lisans eğitimime
+              devam ediyorum. Ortaokul ve lise düzeyinde, öğrencilerin matematiği
               daha iyi anlamasını hedefleyen{" "}
               <strong className="font-semibold">birebir özel dersler</strong>{" "}
               veriyorum.

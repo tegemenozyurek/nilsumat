@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FaCheck, FaChevronLeft, FaChevronRight } from "react-icons/fa";
 
 type Slide = {
   title: string;
@@ -74,7 +75,7 @@ export function LessonsSlider() {
       </div>
 
       {/* Açıklama */}
-      <p className="mt-2 text-sm leading-relaxed text-rose-900/80 md:text-base lg:mt-1 lg:text-xs lg:leading-snug">
+      <p key={`d${index}`} className="lesson-fade mt-2 text-sm leading-relaxed text-rose-900/80 md:text-base lg:mt-1 lg:text-xs lg:leading-snug">
         {current.description}
       </p>
 
@@ -82,12 +83,15 @@ export function LessonsSlider() {
       <div className="mt-4 flex flex-1 min-h-0 flex-col lg:mt-2">
         {/* Özellikler: fazla içerik olursa dikey scroll yapsın */}
         <div className="flex-1 min-h-0 overflow-y-auto pr-1 sm:pr-0">
-          <div className="grid gap-3 sm:grid-cols-2 lg:gap-2">
+          <div key={`b${index}`} className="lesson-fade grid gap-3 sm:grid-cols-2 lg:gap-2">
             {current.bullets.map((item) => (
               <div
                 key={item}
-                className="rounded-lg border border-rose-100 bg-white/90 px-3 py-2 text-sm shadow-[0_1px_3px_rgba(15,23,42,0.05)] lg:px-2.5 lg:py-1.5 lg:text-xs"
+                className="flex items-center gap-2 rounded-lg border border-rose-100 bg-white/90 px-3 py-2 text-sm shadow-[0_1px_3px_rgba(15,23,42,0.05)] lg:px-2.5 lg:py-1.5 lg:text-xs"
               >
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-rose-100 text-rose-600">
+                  <FaCheck className="h-2 w-2" aria-hidden="true" />
+                </span>
                 <p className="text-rose-900/85">{item}</p>
               </div>
             ))}
@@ -102,15 +106,18 @@ export function LessonsSlider() {
               className="flex h-8 w-8 items-center justify-center rounded-full border border-rose-200 bg-white/80 text-rose-700 text-sm shadow-sm hover:bg-rose-50"
               aria-label="Önceki dersi göster"
             >
-              ‹
+              <FaChevronLeft className="h-3 w-3" />
             </button>
 
             <div className="flex flex-1 justify-center gap-1.5">
               {slides.map((_, i) => (
-                <span
+                <button
                   key={i}
-                  className={`h-1.5 rounded-full transition-all ${
-                    i === index ? "w-5 bg-rose-500" : "w-2 bg-rose-200"
+                  type="button"
+                  onClick={() => setIndex(i)}
+                  aria-label={`${i + 1}. dersi göster`}
+                  className={`h-1.5 rounded-full transition-all duration-300 ${
+                    i === index ? "w-5 bg-rose-500" : "w-2 bg-rose-200 hover:bg-rose-300"
                   }`}
                 />
               ))}
@@ -122,11 +129,12 @@ export function LessonsSlider() {
               className="flex h-8 w-8 items-center justify-center rounded-full border border-rose-200 bg-white/80 text-rose-700 text-sm shadow-sm hover:bg-rose-50"
               aria-label="Sonraki dersi göster"
             >
-              ›
+              <FaChevronRight className="h-3 w-3" />
             </button>
           </div>
         )}
       </div>
+      <style>{`.lesson-fade{animation:lesson-fade .45s ease-out}@keyframes lesson-fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}`}</style>
     </article>
   );
 }

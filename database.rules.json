@@ -1,0 +1,169 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "mezat": {
+      "rooms": {
+        "$code": {
+          ".read": true,
+          ".write": true,
+          ".validate": "$code.matches(/^[A-Z0-9]{5}$/)",
+          "meta": {
+            ".validate": "newData.hasChildren(['host', 'phase'])",
+            "host": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "phase": {
+              ".validate": "newData.isString() && newData.val().matches(/^(lobby|order|auction)$/)"
+            },
+            "category": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "createdAt": {
+              ".validate": "newData.isNumber()"
+            },
+            "beat": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "players": {
+            "$pid": {
+              ".validate": "newData.hasChildren(['name', 'color'])",
+              "name": {
+                ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 16"
+              },
+              "color": {
+                ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"
+              },
+              "joinedAt": {
+                ".validate": "newData.isNumber()"
+              },
+              "ready": {
+                ".validate": "newData.isBoolean()"
+              },
+              "cont": {
+                ".validate": "newData.isBoolean()"
+              },
+              "bot": {
+                ".validate": "newData.isBoolean()"
+              },
+              "$other": {
+                ".validate": false
+              }
+            }
+          },
+          "kicked": {
+            "$pid": {
+              ".validate": "newData.isBoolean()"
+            }
+          },
+          "chat": {
+            "$id": {
+              ".validate": "newData.hasChildren(['kind'])",
+              "text": {
+                ".validate": "newData.isString() && newData.val().length <= 200"
+              }
+            }
+          },
+          "game": {},
+          "actions": {
+            "$id": {
+              ".validate": "newData.hasChildren(['type', 'who'])",
+              "type": {
+                ".validate": "newData.isString() && newData.val().matches(/^(bid|pass)$/)"
+              },
+              "amount": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 40"
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "feedback": {
+        "$kind": {
+          "$id": {
+            ".write": "!data.exists() && ($kind === 'bugs' || $kind === 'suggestions')",
+            ".validate": "newData.hasChildren(['at'])"
+          }
+        }
+      }
+    },
+    "nilsumat": {
+      "reviews": {
+        ".read": "auth != null && auth.token.email == 'admin@nilsumat.web.app' || (query.orderByChild == 'approved' && query.equalTo == true)",
+        ".indexOn": [
+          "approved",
+          "createdAt"
+        ],
+        "$id": {
+          ".write": "auth != null && auth.token.email == 'admin@nilsumat.web.app' || (!data.exists() && newData.exists())",
+          ".validate": "newData.hasChildren(['veli','yorum','createdAt','approved'])",
+          "veli": {
+            ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80"
+          },
+          "ogrenci": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "sinif": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "yorum": {
+            ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 1500"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "approved": {
+            ".validate": "newData.isBoolean() && (auth != null && auth.token.email == 'admin@nilsumat.web.app' || newData.val() == false)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "applications": {
+        ".read": "auth != null && auth.token.email == 'admin@nilsumat.web.app'",
+        ".indexOn": [
+          "createdAt"
+        ],
+        "$id": {
+          ".write": "auth != null && auth.token.email == 'admin@nilsumat.web.app' || (!data.exists() && newData.exists())",
+          ".validate": "newData.hasChildren(['ogrenci','telefon','createdAt'])",
+          "ogrenci": {
+            ".validate": "newData.isString() && newData.val().length <= 80"
+          },
+          "telefon": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{10}$/)"
+          },
+          "sinif": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "saat": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "gunler": {
+            ".validate": "newData.isString() && newData.val().length <= 120"
+          },
+          "notlar": {
+            ".validate": "newData.isString() && newData.val().length <= 1500"
+          },
+          "createdAt": {
+            ".validate": "newData.isNumber()"
+          },
+          "seen": {
+            ".validate": "newData.isBoolean() && (auth != null && auth.token.email == 'admin@nilsumat.web.app' || newData.val() == false)"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    }
+  }
+}
